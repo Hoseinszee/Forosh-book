@@ -1,4 +1,9 @@
 {
   "token": "8980741001:AAHLRlmMluB0UYJOxGL0aLj1vQ2_O3vDGMM",
-  "admin_id": 252750851
+  "admin_id": 252750851,
+  "price_toman": 40000,
+  "price_ton": 1,
+  "card_number": "6037997466581254",
+  "card_owner": "حسین استیری",
+  "ton_wallet": "آدرس_کیف_پول"
 }
