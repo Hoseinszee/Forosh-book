@@ -1,14 +1,11 @@
 import json, os, time, html, requests
 
 CFG = json.load(open("config.json", encoding="utf-8"))
+BOOKS = json.load(open("books.json", encoding="utf-8"))
+
 TOKEN = CFG["token"]
 ADMIN = int(CFG["admin_id"])
 API = f"https://api.telegram.org/bot{TOKEN}"
-
-# --- تنظیمات فایل‌ها ---
-BOOK_AI = "book.pdf"
-BOOK_PRIDE = "pride-bedoun-sardard.pdf"
-SAMPLE = "sample.pdf"
 PAID_FILE = "paid.json"
 
 paid = set(json.load(open(PAID_FILE))) if os.path.exists(PAID_FILE) else set()
@@ -39,62 +36,81 @@ def send_doc(chat, path, caption=""):
         print("doc error:", e)
 
 def welcome(chat, uid):
-    rows = [
-        [{"text": "📖 کتاب هوش مصنوعی", "callback_data": "book_ai"}],
-        [{"text": "🚗 کتاب پراید", "callback_data": "book_pride"}]
-    ]
-    send(chat, "سلام! 👋\nبه فروشگاه کتاب خوش آمدید.\n"
-               "لطفاً کتاب مورد نظر خود را انتخاب کنید:\n\n"
-               "✅ خرید شما کاملاً امن است. در صورت هرگونه مشکل می‌توانید با پشتیبانی در ارتباط باشید.", rows)
+    text = (
+        "سلام! 👋 به فروشگاه کتاب ما خوش آمدید.\n\n"
+        "🌟 <b>«اعتماد ساختنی است؛ ما قدم به قدم کنار شما هستیم.»</b>\n\n"
+        "اینجا کتاب‌هایی برای یادگیری آسان و بدون استرس داریم؛ "
+        "مخصوص افرادی که با ADHD (تمرکز پایین) دست و پنجه نرم می‌کنند یا افراد مسن.\n"
+        "همه کتاب‌ها <b>نمونه رایگان</b> دارن تا با خیال راحت انتخاب کنید.\n\n"
+        "✅ <b>خرید کاملاً امن است.</b> در صورت هرگونه سوال یا مشکل، ما همیشه در دسترس هستیم:\n"
+        f"📞 {CFG.get('support_phone', '')}\n"
+        f"💬 {CFG.get('support_id', '')}\n\n"
+        "لطفاً کتاب مورد نظر خود را انتخاب کنید:"
+    )
+    
+    rows = []
+    for key, book in BOOKS.items():
+        rows.append([{"text": f"📚 {book['title']}", "callback_data": f"book_{key}"}])
+    
+    send(chat, text, rows)
 
-def show_book_menu(chat, uid, book_type):
-    if book_type == "ai":
-        title = "کتاب «پول‌ساز با هوش مصنوعی»"
-        price_toman = CFG.get('price_toman_ai', 40000)
-        price_ton = CFG.get('price_ton_ai', 0.5)
-    else:
-        title = "کتاب «پراید بدون سردرد»"
-        price_toman = CFG.get('price_toman_pride', 50000)
-        price_ton = CFG.get('price_ton_pride', 0.5)
-
+def show_book_menu(chat, uid, book_key):
+    book = BOOKS[book_key]
     rows = [
-        [{"text": "📖 نمونه‌ی رایگان", "callback_data": f"sample_{book_type}"}],
-        [{"text": f"🛒 خرید ({price_toman:,} تومان)", "callback_data": f"buy_{book_type}"}]
+        [{"text": "📖 نمونه‌ی رایگان (ببینید و مقایسه کنید)", "callback_data": f"sample_{book_key}"}],
+        [{"text": f"🛒 خرید نسخه کامل ({book['price_toman']:,} تومان)", "callback_data": f"buy_{book_key}"}]
     ]
     
-    if f"{uid}_{book_type}" in paid:
-        rows[1] = [{"text": "📥 دریافت دوباره کتاب", "callback_data": f"again_{book_type}"}]
+    if f"{uid}_{book_key}" in paid:
+        rows[1] = [{"text": "📥 دریافت دوباره کتاب (خریداری شده)", "callback_data": f"again_{book_key}"}]
 
-    send(chat, f"{title}\n\nقیمت: <b>{price_toman:,} تومان</b> یا <b>{price_ton} TON</b>\n"
-               "اول نمونه رو ببین، بعد اگه خوشت اومد کاملش رو بگیر.", rows)
+    text = (
+        f"<b>{book['title']}</b>\n\n"
+        f"قیمت: <b>{book['price_toman']:,} تومان</b> یا <b>{book['price_ton']} TON</b>\n\n"
+        "🔹 این کتاب مخصوص یادگیری راحت و گام‌به‌گام طراحی شده است.\n"
+        "🔹 اول نمونه رایگان را دانلود کنید و در صورت رضایت، نسخه کامل را تهیه نمایید.\n\n"
+        f"📞 پشتیبانی: {CFG.get('support_phone', '')}\n"
+        f"💬 {CFG.get('support_id', '')}"
+    )
+    send(chat, text, rows)
 
-def show_methods(chat, book_type):
-    price = CFG['price_toman_ai'] if book_type == "ai" else CFG.get('price_toman_pride', 50000)
-    ton_price = CFG['price_ton_ai'] if book_type == "ai" else CFG.get('price_ton_pride', 0.5)
-    send(chat, f"قیمت نسخه‌ی کامل: <b>{price:,} تومان</b> یا <b>{ton_price} TON</b>\n\nروش پرداخت رو انتخاب کن:",
-         [[{"text": "💳 کارت‌به‌کارت", "callback_data": f"card_{book_type}"}],
-          [{"text": "💎 پرداخت با TON", "callback_data": f"ton_{book_type}"}]])
+def show_methods(chat, book_key):
+    book = BOOKS[book_key]
+    text = (
+        f"قیمت نسخه‌ی کامل: <b>{book['price_toman']:,} تومان</b> یا <b>{book['price_ton']} TON</b>\n\n"
+        "روش پرداخت رو انتخاب کن:\n"
+        "🔒 <b>اطمینان کامل:</b> در صورت هرگونه نارضایتی، با پشتیبانی تماس بگیرید."
+    )
+    send(chat, text,
+         [[{"text": "💳 کارت‌به‌کارت (امن)", "callback_data": f"card_{book_key}"}],
+          [{"text": "💎 پرداخت با TON", "callback_data": f"ton_{book_key}"}]])
 
-def pay_card(chat, uid, book_type):
-    waiting[uid] = f"card_{book_type}"
-    price = CFG['price_toman_ai'] if book_type == "ai" else CFG.get('price_toman_pride', 50000)
-    send(chat, f"💳 مبلغ <b>{price:,} تومان</b> رو به این کارت واریز کن:\n\n"
-               f"<code>{CFG['card_number']}</code>\nبه نام: {html.escape(CFG['card_owner'])}\n\n"
-               "بعد از واریز، <b>عکس رسید</b> رو همین‌جا بفرست. بعد از بررسی، کتاب برات ارسال می‌شه.\n\n"
-               "🔒 <b>اطمینان کامل:</b> پول شما گم نمی‌شه. اگر هر سوالی داشتی، می‌تونی تماس بگیری یا پیام بدی:\n"
-               f"📞 {CFG.get('support_phone', '')}\n"
-               f"💬 {CFG.get('support_id', '')}")
+def pay_card(chat, uid, book_key):
+    waiting[uid] = f"card_{book_key}"
+    book = BOOKS[book_key]
+    text = (
+        f"💳 مبلغ <b>{book['price_toman']:,} تومان</b> رو به این کارت واریز کن:\n\n"
+        f"<code>{CFG['card_number']}</code>\nبه نام: {html.escape(CFG['card_owner'])}\n\n"
+        "بعد از واریز، <b>عکس رسید</b> رو همین‌جا بفرست. بعد از بررسی، کتاب برات ارسال می‌شه.\n\n"
+        "🔒 <b>خرید شما کاملاً امن است.</b> اگر هر سوالی داشتی، تماس بگیر:\n"
+        f"📞 {CFG.get('support_phone', '')}\n"
+        f"💬 {CFG.get('support_id', '')}"
+    )
+    send(chat, text)
 
-def pay_ton(chat, uid, book_type):
-    waiting[uid] = f"ton_{book_type}"
-    ton_price = CFG['price_ton_ai'] if book_type == "ai" else CFG.get('price_ton_pride', 0.5)
-    send(chat, f"💎 مقدار <b>{ton_price} TON</b> رو به این آدرس بفرست:\n\n"
-               f"<code>{CFG['ton_wallet']}</code>\n\nتو بخش کامنت (Memo) این کد رو بنویس:\n"
-               f"<code>book-{book_type}-{uid}</code>\n\n"
-               "بعد از ارسال، <b>اسکرین‌شات تراکنش</b> یا هش تراکنش رو همین‌جا بفرست.\n\n"
-               "🔒 <b>اطمینان کامل:</b> پول شما گم نمی‌شه. اگر هر سوالی داشتی، می‌تونی تماس بگیری یا پیام بدی:\n"
-               f"📞 {CFG.get('support_phone', '')}\n"
-               f"💬 {CFG.get('support_id', '')}")
+def pay_ton(chat, uid, book_key):
+    waiting[uid] = f"ton_{book_key}"
+    book = BOOKS[book_key]
+    text = (
+        f"💎 مقدار <b>{book['price_ton']} TON</b> رو به این آدرس بفرست:\n\n"
+        f"<code>{CFG['ton_wallet']}</code>\n\nتو بخش کامنت (Memo) این کد رو بنویس:\n"
+        f"<code>book-{book_key}-{uid}</code>\n\n"
+        "بعد از ارسال، <b>اسکرین‌شات تراکنش</b> رو بفرست.\n\n"
+        "🔒 <b>اطمینان کامل:</b> پول شما گم نمی‌شه.\n"
+        f"📞 {CFG.get('support_phone', '')}\n"
+        f"💬 {CFG.get('support_id', '')}"
+    )
+    send(chat, text)
 
 def on_message(m):
     chat = m["chat"]["id"]
@@ -108,17 +124,17 @@ def on_message(m):
     
     if uid in waiting and (m.get("photo") or m.get("document") or text):
         method_status = waiting.pop(uid)
-        book_type = method_status.split("_")[1] if "_" in method_status else "ai"
+        book_key = method_status.split("_")[1] if "_" in method_status else "ai"
         method = method_status.split("_")[0]
 
         call("forwardMessage", chat_id=ADMIN, from_chat_id=chat, message_id=m["message_id"])
         name = html.escape(u.get("first_name", ""))
         un = "@" + u["username"] if u.get("username") else "بدون یوزرنیم"
-        book_name = "هوش مصنوعی" if book_type == "ai" else "پراید"
+        book_title = BOOKS[book_key]['title']
         
-        send(ADMIN, f"🧾 سفارش جدید\nکتاب: {book_name}\nکاربر: {name} ({html.escape(un)})\nآیدی: <code>{uid}</code>\n"
+        send(ADMIN, f"🧾 سفارش جدید\n{book_title}\nکاربر: {name} ({html.escape(un)})\nآیدی: <code>{uid}</code>\n"
                     f"روش: {'کارت‌به‌کارت' if method == 'card' else 'TON'}",
-             [[{"text": "✅ تأیید و ارسال", "callback_data": f"ok:{book_type}:{uid}"},
+             [[{"text": "✅ تأیید و ارسال", "callback_data": f"ok:{book_key}:{uid}"},
                {"text": "❌ رد", "callback_data": f"no:{uid}"}]])
         return send(chat, "رسیدت دریافت شد ✅ بعد از بررسی، کتاب برات ارسال می‌شه.\n\n"
                           "🔒 اگر نگرانی داری، می‌تونی با پشتیبانی تماس بگیری:\n"
@@ -133,26 +149,22 @@ def on_callback(q):
     chat = q["message"]["chat"]["id"]
     call("answerCallbackQuery", callback_query_id=q["id"])
     
-    if data == "book_ai":
-        show_book_menu(chat, uid, "ai")
-    elif data == "book_pride":
-        show_book_menu(chat, uid, "pride")
+    if data.startswith("book_"):
+        show_book_menu(chat, uid, data.split("_")[1])
     elif data.startswith("sample_"):
-        send_doc(chat, SAMPLE, "نمونه‌ی رایگان 📖")
+        book_key = data.split("_")[1]
+        send_doc(chat, BOOKS[book_key]['sample'], f"نمونه‌ی رایگان {BOOKS[book_key]['title']} 📖\n\n"
+                                                  "اگر پسندیدی، نسخه کامل را خریداری کن.")
     elif data.startswith("buy_"):
-        book_type = data.split("_")[1]
-        show_methods(chat, book_type)
+        show_methods(chat, data.split("_")[1])
     elif data.startswith("card_"):
-        book_type = data.split("_")[1]
-        pay_card(chat, uid, book_type)
+        pay_card(chat, uid, data.split("_")[1])
     elif data.startswith("ton_"):
-        book_type = data.split("_")[1]
-        pay_ton(chat, uid, book_type)
+        pay_ton(chat, uid, data.split("_")[1])
     elif data.startswith("again_"):
-        book_type = data.split("_")[1]
-        file_path = BOOK_AI if book_type == "ai" else BOOK_PRIDE
-        if f"{uid}_{book_type}" in paid:
-            send_doc(chat, file_path, "کتاب کامل 📥")
+        book_key = data.split("_")[1]
+        if f"{uid}_{book_key}" in paid:
+            send_doc(chat, BOOKS[book_key]['full'], "کتاب کامل 📥")
     elif data.startswith(("ok:", "no:")):
         if uid != ADMIN:
             return
@@ -160,21 +172,19 @@ def on_callback(q):
         action = parts[0]
         
         if action == "ok":
-            book_type = parts[1]
+            book_key = parts[1]
             target = int(parts[2])
-            file_path = BOOK_AI if book_type == "ai" else BOOK_PRIDE
-            book_name = "هوش مصنوعی" if book_type == "ai" else "پراید"
             
-            if f"{target}_{book_type}" in paid:
-                return send(chat, "ℹ️ کتاب قبلاً برای این کاربر ارسال شده.")
+            if f"{target}_{book_key}" in paid:
+                return send(chat, "ℹ️ کتاب قبلاً ارسال شده.")
             
-            paid.add(f"{target}_{book_type}")
+            paid.add(f"{target}_{book_key}")
             save_paid()
-            send_doc(target, file_path, f"ممنون از خریدت! 🎉 کتاب {book_name} اینجاست.")
-            send(chat, f"✅ کتاب {book_name} برای {target} ارسال شد.")
+            send_doc(target, BOOKS[book_key]['full'], f"ممنون از خریدت! 🎉 {BOOKS[book_key]['title']} اینجاست.")
+            send(chat, f"✅ کتاب برای {target} ارسال شد.")
         else:
             target = int(parts[1])
-            send(target, "رسیدت تأیید نشد. اگه اشتباهی شده، با /start دوباره شروع کن.")
+            send(target, "رسیدت تأیید نشد.")
             send(chat, f"❌ سفارش {target} رد شد.")
 
 def handle(u):
@@ -184,7 +194,7 @@ def handle(u):
         on_callback(u["callback_query"])
 
 if ADMIN == 0:
-    print("⚠️ admin_id هنوز تنظیم نشده. /id رو به ربات بفرست و تو config.json بذار.")
+    print("⚠️ admin_id تنظیم نشده.")
 print("Bot is running...")
 offset = None
 while True:
