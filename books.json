@@ -1,0 +1,16 @@
+{
+  "ai": {
+    "title": "کتاب «پول‌ساز با هوش مصنوعی»",
+    "sample": "sample.pdf",
+    "full": "book.pdf",
+    "price_toman": 40000,
+    "price_ton": 0.5
+  },
+  "pride": {
+    "title": "کتاب «پراید بدون سردرد»",
+    "sample": "sample-pride-bedoun-sardard.pdf",
+    "full": "pride-bedoun-sardard.pdf",
+    "price_toman": 50000,
+    "price_ton": 0.5
+  }
+}

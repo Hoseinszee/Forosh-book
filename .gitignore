@@ -1,0 +1,8 @@
+bot/
+.*
+bot/
+diag/
+salesbot/
+storage/
+1jkbot.pyuushs
+.cache/
