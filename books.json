@@ -19,5 +19,12 @@
     "full": "digital-security-bedoun-sardard 3.pdf",
     "price_toman": 200000,
     "price_ton": 2.0
+  },
+  "botbuilding": {
+    "title": "ساخت ربات تلگرام اختصاصی (از ۱.۵ تا ۲.۵ میلیون)",
+    "sample": "bot-building-guide.pdf",
+    "full": "bot-building-guide.pdf",
+    "price_toman": 1500000,
+    "price_ton": 15.0
   }
 }
