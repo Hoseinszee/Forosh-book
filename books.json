@@ -12,5 +12,12 @@
     "full": "pride-bedoun-sardard.pdf",
     "price_toman": 50000,
     "price_ton": 0.5
+  },
+  "security": {
+    "title": "کتاب «امنیت دیجیتال»",
+    "sample": "digital-security-free-sample.pdf",
+    "full": "digital-security-bedoun-sardard 3.pdf",
+    "price_toman": 200000,
+    "price_ton": 2.0
   }
 }
