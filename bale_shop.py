@@ -1,7 +1,7 @@
 import json, os, time, html, requests
 
 # --- تنظیمات بله ---
-TOKEN = "توکن_جدید_بله_رو_اینجا_بذار"
+TOKEN = "988968026:uaA12sIpwK-Y0ppyc-xF43sYx3RlnKsGidI"
 ADMIN = 2034888862 # آیدی عددی ادمین (بله)
 API = f"https://tapi.bale.ai/bot{TOKEN}"
 
