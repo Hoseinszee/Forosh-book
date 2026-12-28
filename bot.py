@@ -1,6 +1,6 @@
 import json, os, time, html, requests
 
-TOKEN = "8980741001:AAHLRlmMluB0UYJOxGL0aLj1vQ2_O3vDGMM"
+TOKEN = "8980741001:AAEEU85fRDNS-vX-8R1aR768PAfkW94ZZbo"
 ADMIN = 252750851
 API = f"https://api.telegram.org/bot{TOKEN}"
 
